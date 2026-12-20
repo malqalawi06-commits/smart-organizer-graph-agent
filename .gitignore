@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Secrets — never commit real keys
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+__MACOSX/
+._*
+
+# Logs
+*.log
+
+# Generated at runtime
+smart_organizer_db
+smart_organizer_db.wal
+static/graph.png

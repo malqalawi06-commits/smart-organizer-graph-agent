@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Day & Meeting Organizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .badge-high { background-color: #ef4444; }
+        .badge-medium { background-color: #f59e0b; }
+        .badge-low { background-color: #10b981; }
+        .trace-box { background-color: #1e293b; color: #38bdf8; font-family: monospace; font-size: 0.85rem; border-radius: 8px; }
+    </style>
+</head>
+<body>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 text-primary fw-bold">Agentic Smart Day & Meeting Organizer</h1>
+            <p class="text-muted">Graph-powered AI organizer with KùzuDB & deterministic scheduling</p>
+        </div>
+        <div>
+            <a href="/graph" class="btn btn-outline-primary fw-semibold" target="_blank">🌐 View Graph Diagram</a>
+        </div>
+    </div>
+
+    <!-- Part 11: Natural Language Input -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white fw-bold">Ask Organizer (Natural Language Input)</div>
+        <div class="card-body">
+            <form action="/ask" method="POST" class="row g-2">
+                <div class="col-md-9">
+                    <input type="text" name="user_prompt" class="form-control" placeholder="e.g. Tomorrow I need two hours to study for my AI exam. It is high priority and must happen before the exam." required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-success w-100">Parse Request</button>
+                </div>
+            </form>
+
+            {% if extraction %}
+            <div class="alert alert-warning mt-3">
+                <h5 class="fw-bold">Extracted Structured JSON:</h5>
+                <pre class="bg-light p-2 rounded">{{ extraction | tojson(indent=2) }}</pre>
+                <form action="/confirm_nlp" method="POST" class="d-flex gap-2">
+                    <button type="submit" name="action" value="confirm" class="btn btn-success btn-sm">Confirm & Save to Graph</button>
+                    <button type="submit" name="action" value="cancel" class="btn btn-secondary btn-sm">Cancel</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Part 12 & 13: Agent Assistant & Execution Trace -->
+    <div class="card mb-4">
+        <div class="card-header bg-dark text-white fw-bold">Agentic AI Assistant (Iterative Tool Loop)</div>
+        <div class="card-body">
+            <form action="/agent_action" method="POST" class="row g-2 mb-3">
+                <div class="col-md-9">
+                    <input type="text" name="agent_goal" class="form-control" placeholder="e.g. Who attends the group meeting? OR Organize tomorrow for me from 8 AM to 9 PM." required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-dark w-100">Run Agent</button>
+                </div>
+            </form>
+
+            {% if agent_state %}
+            <div class="border p-3 rounded bg-light">
+                <h6 class="fw-bold text-dark">Agent Final Answer:</h6>
+                <div class="p-2 mb-2 bg-white rounded border">{{ agent_state.final_answer }}</div>
+
+                <h6 class="fw-bold text-dark mt-3">Execution Trace (State & Iterations):</h6>
+                <div class="trace-box p-3">
+                    <div><strong>Goal:</strong> {{ agent_state.goal }}</div>
+                    <div><strong>Status:</strong> {{ agent_state.status }} | <strong>Iterations:</strong> {{ agent_state.iteration }}</div>
+                    <div><strong>Tools Used:</strong> {{ agent_state.tools_used | join(', ') }}</div>
+                    <hr class="border-secondary">
+                    {% for step in agent_state.steps %}
+                    <div>[Iteration {{ step.iteration }}] Tool: <strong>{{ step.tool_name }}</strong></div>
+                    <div>Args: {{ step.arguments }}</div>
+                    <div>Result: {{ step.result }}</div>
+                    <br>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Part 10 & 14: Daily Planner & Approval UI -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white fw-bold d-flex justify-content-between align-items-center">
+            <span>Automatic Daily Planner</span>
+            <form action="/plan" method="POST" class="d-inline-flex align-items-center gap-2 m-0">
+                <input type="time" name="day_start" value="08:00" class="form-control form-control-sm">
+                <span class="text-white">to</span>
+                <input type="time" name="day_end" value="20:00" class="form-control form-control-sm">
+                <button type="submit" class="btn btn-light btn-sm fw-semibold">Generate Daily Plan</button>
+            </form>
+        </div>
+        <div class="card-body">
+            {% if proposal %}
+            <div class="alert alert-info">
+                <h5 class="fw-bold text-primary">Proposed Schedule for {{ proposal.date }}</h5>
+                <ul class="list-group mb-3">
+                    {% for item in proposal.plan %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge {% if item.type == 'Event' %}bg-danger{% else %}bg-primary{% endif %} me-2">{{ item.type }}</span>
+                            <strong>{{ item.start }} - {{ item.end }}</strong>: {{ item.title }}
+                        </div>
+                        <span class="text-muted small">{{ item.status }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <form action="/approve_plan" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-success fw-bold me-2">[Approve Plan]</button>
+                    </form>
+                    <form action="/cancel_plan" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-secondary me-2">[Cancel]</button>
+                    </form>
+                </div>
+
+                <hr>
+                <form action="/replan" method="POST" class="row g-2 mt-2">
+                    <div class="col-md-9">
+                        <input type="text" name="constraint" class="form-control form-control-sm" placeholder="e.g. I do not want to work before 10 AM / Move gym after 7 PM">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold">[Change / Replan]</button>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">No active plan proposal. Click 'Generate Daily Plan' or use the Agent to create one.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Content: Tasks & Events Grid -->
+    <div class="row g-4">
+        <!-- Tasks Column -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                    <span>Tasks</span>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="collapse" data-bs-target="#addTaskForm">+ Add Task</button>
+                </div>
+
+                <div class="collapse p-3 bg-light border-bottom" id="addTaskForm">
+                    <form action="/tasks/add" method="POST">
+                        <div class="mb-2"><input type="text" name="title" class="form-control" placeholder="Task Title" required></div>
+                        <div class="row g-2 mb-2">
+                            <div class="col"><input type="number" name="duration_minutes" class="form-control" placeholder="Duration (mins)" value="60"></div>
+                            <div class="col">
+                                <select name="priority" class="form-select">
+                                    <option value="High">High</option>
+                                    <option value="Medium" selected>Medium</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col"><input type="text" name="deadline" class="form-control" placeholder="Deadline (YYYY-MM-DD HH:MM)"></div>
+                            <div class="col"><input type="text" name="preferred_time" class="form-control" placeholder="Preferred Time (Morning/Evening)"></div>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-sm w-100">Save Task</button>
+                    </form>
+                </div>
+
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for task in tasks %}
+                        <li class="list-group-item p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="fw-bold mb-1">{{ task.title }}</h6>
+                                    <span class="badge badge-{{ task.priority | lower }}">{{ task.priority }}</span>
+                                    <span class="text-muted small ms-2">⏱ {{ task.duration_minutes }}m</span>
+                                    {% if task.scheduled_start %}
+                                    <span class="badge bg-success ms-2">Scheduled: {{ task.scheduled_start }}-{{ task.scheduled_end }}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary ms-2">{{ task.status }}</span>
+                                    {% endif %}
+                                </div>
+                                <form action="/tasks/delete/{{ task.title }}" method="POST" onsubmit="return confirm('Delete task?')">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Column -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                    <span>Events</span>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="collapse" data-bs-target="#addEventForm">+ Add Event</button>
+                </div>
+
+                <div class="collapse p-3 bg-light border-bottom" id="addEventForm">
+                    <form action="/events/add" method="POST">
+                        <div class="mb-2"><input type="text" name="title" class="form-control" placeholder="Event Title" required></div>
+                        <div class="row g-2 mb-2">
+                            <div class="col"><input type="date" name="event_date" class="form-control" required></div>
+                            <div class="col"><input type="time" name="start_time" class="form-control" required></div>
+                            <div class="col"><input type="time" name="end_time" class="form-control" required></div>
+                        </div>
+                        <div class="mb-2"><input type="text" name="location" class="form-control" placeholder="Location"></div>
+                        <button type="submit" class="btn btn-success btn-sm w-100">Save Event</button>
+                    </form>
+                </div>
+
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for event in events %}
+                        <li class="list-group-item p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="fw-bold mb-1">{{ event.title }}</h6>
+                                    <span class="badge bg-danger">{{ event.event_date }}</span>
+                                    <span class="text-dark small ms-2">🕒 {{ event.start_time }} - {{ event.end_time }}</span>
+                                    {% if event.location %}<div class="text-muted small">📍 {{ event.location }}</div>{% endif %}
+                                </div>
+                                <form action="/events/delete/{{ event.title }}" method="POST" onsubmit="return confirm('Delete event?')">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

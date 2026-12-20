@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Database Visualizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4 text-center">
+    <h2 class="fw-bold text-primary mb-3">KùzuDB Knowledge Graph Visualization</h2>
+    <p class="text-muted">Displays current nodes (Person, Task, Event, Project) and relationships (ATTENDS, MUST_BEFORE, DEPENDS_ON, BELONGS_TO)</p>
+    <a href="/" class="btn btn-outline-secondary mb-4">← Back to Dashboard</a>
+
+    <div class="card p-3 shadow-sm d-inline-block">
+        <img src="{{ url_for('static', filename='graph.png') }}?t={{ range(1, 10000) | random }}" alt="Graph Database Visualization" class="img-fluid rounded" style="max-height: 80vh;">
+    </div>
+</div>
+</body>
+</html>
